@@ -26,17 +26,39 @@ pipeline {
                 echo 'Building and testing HabitApp'
                 sh 'mvn -B clean verify'
             }
-
             post {
                 always {
                     junit 'target/surefire-reports/*.xml'
                 }
-
                 success {
-                    archiveArtifacts(
-                        artifacts: 'target/*.jar',
-                        fingerprint: true
-                    )
+                    echo 'Maven build and tests completed successfully'
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                echo 'Starting SonarQube analysis'
+
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                        mvn -B sonar:sonar \
+                        -Dsonar.projectKey=HabitApp
+                    '''
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    script {
+                        def qg = waitForQualityGate(
+                            abortPipeline: true
+                        )
+
+                        echo "Quality Gate Status: ${qg.status}"
+                    }
                 }
             }
         }
@@ -44,11 +66,11 @@ pipeline {
 
     post {
         success {
-            echo 'HabitApp Maven pipeline completed successfully!'
+            echo 'HabitApp CI and SonarQube analysis completed successfully!'
         }
 
         failure {
-            echo 'HabitApp Maven pipeline failed. Check console output.'
+            echo 'Pipeline failed. Check Jenkins console output.'
         }
 
         always {
