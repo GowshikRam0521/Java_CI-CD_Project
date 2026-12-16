@@ -1,0 +1,19 @@
+# Maven build files
+target/
+
+# Application logs
+*.log
+logs/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# OS files
+.DS_Store
+
+# Environment and secrets
+.env
+*.pem
+*.key
