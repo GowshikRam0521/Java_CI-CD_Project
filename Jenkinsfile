@@ -21,39 +21,23 @@ pipeline {
             }
         }
 
-        stage('Maven Build') {
+        stage('Maven Build and Test') {
             steps {
-                echo 'Compiling Java application'
-                sh 'mvn clean compile'
-            }
-        }
-
-        stage('Unit Test') {
-            steps {
-                echo 'Running unit tests'
-                sh 'mvn test'
+                echo 'Building and testing HabitApp'
+                sh 'mvn -B clean verify'
             }
 
             post {
                 always {
                     junit 'target/surefire-reports/*.xml'
                 }
-            }
-        }
 
-        stage('Maven Package') {
-            steps {
-                echo 'Packaging HabitApp'
-                sh 'mvn package -DskipTests'
-            }
-        }
-
-        stage('Archive Artifacts') {
-            steps {
-                archiveArtifacts(
-                    artifacts: 'target/*.jar',
-                    fingerprint: true
-                )
+                success {
+                    archiveArtifacts(
+                        artifacts: 'target/*.jar',
+                        fingerprint: true
+                    )
+                }
             }
         }
     }
