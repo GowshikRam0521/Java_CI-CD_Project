@@ -1,0 +1,56 @@
+
+replicaCount: 2
+
+image:
+  repository: gowshikram/habitapp
+  pullPolicy: IfNotPresent
+  tag: "9ae0e07"
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+containerPort: 8080
+
+config:
+  SPRING_PROFILES_ACTIVE: "default"
+  SERVER_PORT: "8080"
+
+secret:
+  enabled: false
+  existingSecret: ""
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: habitapp.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  readiness:
+    path: /
+    initialDelaySeconds: 30
+    periodSeconds: 10
+  liveness:
+    path: /
+    initialDelaySeconds: 60
+    periodSeconds: 20
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
