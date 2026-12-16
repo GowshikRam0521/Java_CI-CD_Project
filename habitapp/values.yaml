@@ -54,3 +54,11 @@ imagePullSecrets: []
 
 nameOverride: ""
 fullnameOverride: ""
+
+strategy:
+  type: RollingUpdate
+  maxSurge: 1
+  maxUnavailable: 0
+
+appConfig:
+  springProfilesActive: "default"
