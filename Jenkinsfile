@@ -12,6 +12,10 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    environment {
+        IMAGE_NAME = 'YOUR_DOCKERHUB_USERNAME/habitapp'
+    }
+
     stages {
 
         stage('Checkout') {
@@ -62,11 +66,48 @@ pipeline {
                 }
             }
         }
+
+        stage('Docker Build') {
+            steps {
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
+
+                sh '''
+                    docker build \
+                      -t ${IMAGE_NAME}:${IMAGE_TAG} .
+                '''
+            }
+        }
+
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        echo "$DOCKER_TOKEN" | docker login \
+                          -u "$DOCKER_USER" --password-stdin
+
+                        docker push ${IMAGE_NAME}:${IMAGE_TAG}
+
+                        docker logout
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'HabitApp CI and SonarQube analysis completed successfully!'
+            echo 'HabitApp CI, SonarQube analysis and Docker push completed successfully!'
         }
 
         failure {
