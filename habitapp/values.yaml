@@ -21,17 +21,6 @@ secret:
   enabled: false
   existingSecret: ""
 
-ingress:
-  enabled: false
-  className: nginx
-  annotations: {}
-  hosts:
-    - host: habitapp.example.com
-      paths:
-        - path: /
-          pathType: Prefix
-  tls: []
-
 resources:
   requests:
     cpu: 100m
@@ -42,23 +31,33 @@ resources:
 
 probes:
   readiness:
-    path: /
+    enabled: true
+    path: /actuator/health/readiness
     initialDelaySeconds: 30
     periodSeconds: 10
   liveness:
-    path: /
+    enabled: true
+    path: /actuator/health/liveness
     initialDelaySeconds: 60
-    periodSeconds: 20
-
-imagePullSecrets: []
-
-nameOverride: ""
-fullnameOverride: ""
+    periodSeconds: 15
 
 strategy:
   type: RollingUpdate
-  maxSurge: 1
-  maxUnavailable: 0
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: habitapp.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
 
 appConfig:
   springProfilesActive: "default"
+  serverPort: "8080"
