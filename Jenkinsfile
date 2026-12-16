@@ -13,7 +13,7 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = 'YOUR_DOCKERHUB_USERNAME/habitapp'
+        IMAGE_NAME = 'gowshikram/habitapp'
     }
 
     stages {
@@ -74,6 +74,8 @@ pipeline {
                         script: 'git rev-parse --short HEAD',
                         returnStdout: true
                     ).trim()
+
+                    echo "Building Docker image: ${IMAGE_NAME}:${IMAGE_TAG}"
                 }
 
                 sh '''
@@ -93,6 +95,8 @@ pipeline {
                     )
                 ]) {
                     sh '''
+                        set -e
+
                         echo "$DOCKER_TOKEN" | docker login \
                           -u "$DOCKER_USER" --password-stdin
 
