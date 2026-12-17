@@ -1,9 +1,11 @@
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ include "habitapp.fullname" . }}
   labels:
     {{- include "habitapp.labels" . | nindent 4 }}
+
 spec:
   replicas: {{ .Values.replicaCount }}
 
@@ -23,10 +25,27 @@ spec:
         {{- include "habitapp.selectorLabels" . | nindent 8 }}
 
     spec:
+      automountServiceAccountToken: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+
       containers:
         - name: habitapp
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop:
+                - ALL
 
           ports:
             - name: http
@@ -37,17 +56,7 @@ spec:
             - configMapRef:
                 name: {{ include "habitapp.fullname" . }}-config
 
-          readinessProbe:
-            tcpSocket:
-              port: http
-            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
-            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
-
-          livenessProbe:
-            tcpSocket:
-              port: http
-            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
-            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
-
-          resources:
-            {{- toYaml .Values.resources | nindent 12 }}
+            {{- if .Values.secret.enabled }}
+            - secretRef:
+                name: {{ .Values.secret.existingSecret }}
+            {{- end }}
