@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -13,12 +14,10 @@ pipeline {
 
     environment {
         IMAGE_NAME = 'gowshikram/habitapp'
-        GIT_BRANCH = 'main'
     }
 
     stages {
 
-        // 1. Checkout
         stage('Checkout') {
             steps {
                 echo 'Checking out HabitApp source code'
@@ -26,29 +25,21 @@ pipeline {
             }
         }
 
-        // 2. Maven Build
-        stage('Maven Build') {
+        stage('Maven Build and Test') {
             steps {
-                echo 'Building HabitApp'
-                sh 'mvn -B clean package -DskipTests'
-            }
-        }
-
-        // 3. Unit Test
-        stage('Unit Test') {
-            steps {
-                echo 'Running unit tests'
-                sh 'mvn -B test'
+                echo 'Building and testing HabitApp'
+                sh 'mvn -B clean verify'
             }
             post {
                 always {
-                    junit allowEmptyResults: true,
-                          testResults: 'target/surefire-reports/*.xml'
+                    junit 'target/surefire-reports/*.xml'
+                }
+                success {
+                    echo 'Maven build and tests completed successfully'
                 }
             }
         }
 
-        // 4. SonarQube Analysis
         stage('SonarQube Analysis') {
             steps {
                 echo 'Starting SonarQube analysis'
@@ -62,7 +53,6 @@ pipeline {
             }
         }
 
-        // 5. Quality Gate
         stage('Quality Gate') {
             steps {
                 timeout(time: 10, unit: 'MINUTES') {
@@ -77,7 +67,6 @@ pipeline {
             }
         }
 
-        // 6. Docker Build
         stage('Docker Build') {
             steps {
                 script {
@@ -91,24 +80,11 @@ pipeline {
 
                 sh '''
                     docker build \
-                    -t ${IMAGE_NAME}:${IMAGE_TAG} .
+                      -t ${IMAGE_NAME}:${IMAGE_TAG} .
                 '''
             }
         }
 
-        // 7. Image Versioning
-        stage('Image Versioning') {
-            steps {
-                echo "Application image version: ${IMAGE_TAG}"
-
-                sh '''
-                    docker tag ${IMAGE_NAME}:${IMAGE_TAG} \
-                    ${IMAGE_NAME}:latest
-                '''
-            }
-        }
-
-        // 8. Push Image
         stage('Docker Hub Push') {
             steps {
                 withCredentials([
@@ -122,55 +98,11 @@ pipeline {
                         set -e
 
                         echo "$DOCKER_TOKEN" | docker login \
-                        -u "$DOCKER_USER" --password-stdin
+                          -u "$DOCKER_USER" --password-stdin
 
                         docker push ${IMAGE_NAME}:${IMAGE_TAG}
 
-                        docker push ${IMAGE_NAME}:latest
-
                         docker logout
-                    '''
-                }
-            }
-        }
-
-        // 9. Update Helm Configuration
-        stage('Update Helm Configuration') {
-            steps {
-                echo "Updating Helm image tag to ${IMAGE_TAG}"
-
-                sh '''
-                    sed -i "s/tag: .*/tag: \\"${IMAGE_TAG}\\"/" \
-                    habitapp/values.yaml
-
-                    echo "Updated Helm values.yaml:"
-                    grep -A 4 "^image:" habitapp/values.yaml
-                '''
-            }
-        }
-
-        // 10. Commit Deployment Change
-        stage('Commit Deployment Change') {
-            steps {
-                withCredentials([
-                    gitUsernamePassword(
-                        credentialsId: 'github-credentials',
-                        gitToolName: 'Default'
-                    )
-                ]) {
-                    sh '''
-                        git config user.email "jenkins@example.com"
-                        git config user.name "Jenkins"
-
-                        git add habitapp/values.yaml
-
-                        if git diff --cached --quiet; then
-                            echo "No Helm configuration changes to commit"
-                        else
-                            git commit -m "Update HabitApp image to ${IMAGE_TAG}"
-
-                            git push origin HEAD:${GIT_BRANCH}
-                        fi
                     '''
                 }
             }
@@ -179,15 +111,7 @@ pipeline {
 
     post {
         success {
-            echo '''
-            ==========================================
-            HabitApp CI Pipeline Completed Successfully!
-            Docker image built and pushed.
-            Helm configuration updated.
-            Git deployment change committed.
-            Argo CD can now synchronize the changes.
-            ==========================================
-            '''
+            echo 'HabitApp CI, SonarQube analysis and Docker push completed successfully!'
         }
 
         failure {
