@@ -5,15 +5,16 @@ metadata:
   name: {{ include "habitapp.fullname" . }}
   labels:
     {{- include "habitapp.labels" . | nindent 4 }}
-
 spec:
   replicas: {{ .Values.replicaCount }}
 
   strategy:
     type: {{ .Values.strategy.type }}
+    {{- if eq .Values.strategy.type "RollingUpdate" }}
     rollingUpdate:
-      maxSurge: {{ .Values.strategy.maxSurge }}
-      maxUnavailable: {{ .Values.strategy.maxUnavailable }}
+      maxSurge: {{ .Values.strategy.rollingUpdate.maxSurge }}
+      maxUnavailable: {{ .Values.strategy.rollingUpdate.maxUnavailable }}
+    {{- end }}
 
   selector:
     matchLabels:
@@ -31,6 +32,7 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
+        fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
 
@@ -55,8 +57,10 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ include "habitapp.fullname" . }}-config
-
             {{- if .Values.secret.enabled }}
             - secretRef:
                 name: {{ .Values.secret.existingSecret }}
             {{- end }}
+
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
