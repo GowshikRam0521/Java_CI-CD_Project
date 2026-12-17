@@ -1,44 +1,14 @@
-
-# ==========================================
-# Stage 1: Build Java application
-# ==========================================
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
-# Copy Maven configuration first
-COPY pom.xml .
+RUN groupadd -g 10001 appgroup && \
+    useradd -u 10001 -g appgroup -s /usr/sbin/nologin appuser
 
-# Download dependencies
-RUN mvn -B dependency:go-offline
+COPY --chown=10001:10001 target/*.jar app.jar
 
-# Copy application source code
-COPY src ./src
+USER 10001:10001
 
-# Build executable JAR
-RUN mvn -B clean package -DskipTests
-
-
-# ==========================================
-# Stage 2: Production runtime
-# ==========================================
-FROM eclipse-temurin:21-jre-jammy
-
-WORKDIR /app
-
-# Create non-root user
-RUN groupadd --system spring \
-    && useradd --system --gid spring spring
-
-# Copy executable JAR from build stage
-COPY --from=build --chown=spring:spring \
-    /app/target/*.jar /app/app.jar
-
-# Run as non-root user
-USER spring
-
-# Application port
 EXPOSE 8080
 
-# Start Spring Boot application
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-jar", "app.jar"]
